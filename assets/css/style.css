@@ -1,7 +1,8 @@
 /* ==========================================================================
    À Table — feuille de style (mobile-first)
-   1. Variables  2. Base  3. Composants (bouton, champ, carte, badge, lien)
-   4. Mise en page (en-tête, navigation, scène)  5. Tablette  6. Ordinateur
+1. Variables  2. Base  3. Composants (bouton, champ, carte, badge, lien)
+4. Mise en page (en-tête, navigation, scène)  5. Tablette  6. Ordinateur
+7. Catalogue & plats
    Identité : moodboard + UI Kit Figma (vert Click & Collect, beurre, Mochiy Pop P One / Montserrat)
    ========================================================================== */
 
@@ -72,7 +73,7 @@ body {
   color: var(--c-encre);
   font: 400 var(--t-base)/1.5 var(--police-texte);
 }
-h1, h2, p { margin: 0; }
+h1, h2, h3, p { margin: 0; }
 img, svg { max-width: 100%; }
 :focus-visible { outline: 3px solid var(--c-encre); outline-offset: 3px; }
 
@@ -273,7 +274,136 @@ a.nav__item:hover { color: var(--c-encre); background: var(--c-beurre-clair); }
   .scene { grid-template-columns: minmax(0, 1fr) minmax(0, 560px); }
 }
 
+/* ---------- 7. Catalogue & cartes de plats ---------- */
+.catalogue {
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: var(--e6) var(--e4) calc(var(--h-nav) + var(--e7) + env(safe-area-inset-bottom));
+}
+
+.catalogue__titre {
+  margin-bottom: var(--e5);
+  font: 400 var(--t-2xl)/1.2 var(--police-titre);
+  color: var(--c-encre);
+}
+
+.grille-plats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--e5);
+}
+
+.carte-plat {
+  display: flex;
+  flex-direction: column;
+  background: var(--c-blanc);
+  border: var(--trait);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  box-shadow: var(--ombre-dure);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+
+.carte-plat:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--c-encre);
+}
+
+.carte-plat__image {
+  display: block;
+  width: 100%;
+  height: 190px;
+  object-fit: cover;
+  border-bottom: var(--trait);
+  background: var(--c-beurre-clair);
+}
+
+.carte-plat__corps {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: var(--e2);
+  padding: var(--e4);
+}
+
+.carte-plat__categorie {
+  align-self: flex-start;
+  padding: var(--e1) var(--e3);
+  background: var(--c-beurre);
+  border: 1.5px solid var(--c-encre);
+  border-radius: var(--r-pilule);
+  font-size: .75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--c-encre);
+}
+
+.carte-plat__nom {
+  font: 700 var(--t-lg)/1.3 var(--police-texte);
+  color: var(--c-encre);
+}
+
+.carte-plat__desc {
+  flex: 1;
+  font-size: var(--t-sm);
+  line-height: 1.5;
+  color: var(--c-gris);
+}
+
+.carte-plat__pied {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--e2);
+  margin-top: var(--e3);
+  padding-top: var(--e3);
+  border-top: var(--trait);
+}
+
+.carte-plat__prix {
+  font: 800 var(--t-lg)/1 var(--police-texte);
+  color: var(--c-encre);
+}
+
+.carte-plat__nutri {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--e1) var(--e3);
+  border: 1.5px solid var(--c-encre);
+  border-radius: var(--r-pilule);
+  font-size: .75rem;
+  font-weight: 700;
+  background: var(--c-beurre);
+  color: var(--c-encre);
+}
+
+.carte-plat__nutri--a { background: #038141; color: var(--c-blanc); }
+.carte-plat__nutri--b { background: #85bb2f; color: var(--c-encre); }
+.carte-plat__nutri--c { background: #fecb02; color: var(--c-encre); }
+.carte-plat__nutri--d { background: #ee8100; color: var(--c-encre); }
+.carte-plat__nutri--e { background: #e63e11; color: var(--c-blanc); }
+
+@media (min-width: 600px) {
+  .grille-plats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 768px) {
+  .catalogue { padding: var(--e6) var(--e7) calc(var(--h-nav) + var(--e8) + env(safe-area-inset-bottom)); }
+  .catalogue__titre { font-size: var(--t-3xl); }
+}
+
+@media (min-width: 1024px) {
+  .catalogue { padding: var(--e6) var(--e7) var(--e9); }
+  .grille-plats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e6); }
+}
+
+@media (min-width: 1280px) {
+  .grille-plats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .bouton, .saisie { transition: none; }
-  .bouton:hover, .bouton:active { transform: none; }
+  .bouton, .saisie, .carte-plat { transition: none; }
+  .bouton:hover, .bouton:active, .carte-plat:hover { transform: none; }
 }

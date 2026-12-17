@@ -11,6 +11,8 @@ require_once __DIR__ . '/validation.php';
 require_once __DIR__ . '/../models/utilisateur.php';
 require_once __DIR__ . '/composants.php';
 require_once __DIR__ . '/confirmation.php';
+require_once __DIR__ . '/../models/utilisateur.php';
+require_once __DIR__ . '/../models/plat.php';
 
 header('Content-Type: text/html; charset=UTF-8');
 header('X-Content-Type-Options: nosniff');
