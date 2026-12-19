@@ -35,7 +35,7 @@ function afficher_nav(string $active): void
 {
     $items = [
         ['accueil', 'Accueil', 'index.php'],
-        ['recherche', 'Recherche', null],   // sprints suivants
+        ['recherche', 'Recherche', 'recherche.php'],
         ['commandes', 'Commandes', null],   // sprints suivants
         ['profil', 'Profil', 'profil.php'],
     ];
@@ -166,4 +166,73 @@ function afficher_carte_compte(string $titreVisiteur, string $texteVisiteur, str
         <?php endif; ?>
     </section>
     <?php
+}
+
+/** Ouvre le <main> pour les pages catalogue (Accueil, Recherche). */
+function afficher_debut_catalogue(string $h1): void
+{
+    ?>
+    <main id="contenu" class="catalogue">
+        <h1 class="catalogue__titre"><?= e($h1) ?></h1>
+    <?php
+}
+
+function afficher_fin_catalogue(): void
+{
+    ?>
+    </main>
+    <?php
+}
+
+/** Affiche la grille des plats (utilisée sur index.php et recherche.php). */
+function afficher_grille_plats(array $plats): void
+{
+    ?>
+    <div class="grille-plats">
+        <?php foreach ($plats as $plat): ?>
+            <article class="carte-plat">
+                <img
+                    class="carte-plat__image"
+                    src="<?= e($plat['image_url']) ?>"
+                    alt="<?= e($plat['nom_plat']) ?>"
+                    loading="lazy"
+                >
+                <div class="carte-plat__corps">
+                    <span class="carte-plat__categorie"><?= e($plat['categorie']) ?></span>
+                    <h3 class="carte-plat__nom"><?= e($plat['nom_plat']) ?></h3>
+                    <p class="carte-plat__desc"><?= e($plat['description']) ?></p>
+                    <div class="carte-plat__pied">
+                        <span class="carte-plat__prix"><?= e($plat['prix']) ?> €</span>
+                        <?php if (!empty($plat['nutriscore'])): ?>
+                            <span class="carte-plat__nutri carte-plat__nutri--<?= strtolower(e($plat['nutriscore'])) ?>">
+                                Nutri-Score <?= e($plat['nutriscore']) ?>
+                            </span>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </article>
+        <?php endforeach; ?>
+    </div>
+    <?php
+}
+
+/** Affiche les résultats de recherche ou les messages d'erreur / aucun résultat. */
+function afficher_resultats(array $plats, array $erreurs = [], bool $actif = false): void
+{
+    if (!empty($erreurs)) {
+        foreach ($erreurs as $msg) {
+            echo '<p class="alerte" role="alert">' . e($msg) . '</p>';
+        }
+        return;
+    }
+
+    if (!$plats) {
+        $texte = $actif
+            ? 'Aucun plat ne correspond à vos critères de recherche.'
+            : 'Aucun plat disponible pour le moment.';
+        echo '<p class="carte__texte">' . e($texte) . '</p>';
+        return;
+    }
+
+    afficher_grille_plats($plats);
 }

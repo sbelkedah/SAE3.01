@@ -2,7 +2,7 @@
    À Table — feuille de style (mobile-first)
 1. Variables  2. Base  3. Composants (bouton, champ, carte, badge, lien)
 4. Mise en page (en-tête, navigation, scène)  5. Tablette  6. Ordinateur
-7. Catalogue & plats
+7. Catalogue & plats  8. Recherche & filtres
    Identité : moodboard + UI Kit Figma (vert Click & Collect, beurre, Mochiy Pop P One / Montserrat)
    ========================================================================== */
 
@@ -403,7 +403,156 @@ a.nav__item:hover { color: var(--c-encre); background: var(--c-beurre-clair); }
   .grille-plats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
+/* ---------- 8. Recherche & filtres ---------- */
+.recherche {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e6);
+}
+
+.filtres {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e5);
+  padding: var(--e5);
+  background: var(--c-blanc);
+  border: var(--trait);
+  border-radius: var(--r-lg);
+  box-shadow: var(--ombre-dure);
+}
+
+.filtres__groupe {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--e3);
+}
+
+.filtres__legende {
+  padding: 0;
+  margin-bottom: var(--e1);
+  font: 700 var(--t-base)/1.3 var(--police-texte);
+  color: var(--c-encre);
+}
+
+/* Puces de critères */
+.puces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e2);
+}
+
+.puce {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+  min-height: var(--h-bouton-petit);
+  padding: 0 var(--e4);
+  background: var(--c-creme);
+  color: var(--c-encre);
+  border: var(--trait);
+  border-radius: var(--r-pilule);
+  box-shadow: 2px 2px 0 var(--c-encre);
+  font: 700 var(--t-sm)/1.2 var(--police-texte);
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  transition: transform .12s ease, box-shadow .12s ease, background-color .12s ease;
+}
+
+.puce:hover {
+  background: var(--c-beurre);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--c-encre);
+}
+
+.puce input[type="checkbox"] {
+  accent-color: var(--c-encre);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  cursor: pointer;
+}
+
+/* État actif (puce "Tous" ou case cochée) */
+.puce--actif,
+.puce:has(input[type="checkbox"]:checked) {
+  background: var(--c-vert);
+}
+
+/* Champs Prix min / max */
+.filtres__prix {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--e4);
+}
+
+.filtres__info {
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--c-gris);
+}
+
+/* En-tête de la zone résultats */
+.resultats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e3);
+}
+
+.resultats__entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e3);
+}
+
+.resultats__titre {
+  font: 400 var(--t-xl)/1.2 var(--police-titre);
+  color: var(--c-encre);
+}
+
+.resultats__compteur {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  padding: var(--e1) var(--e3);
+  background: var(--c-beurre);
+  border: 1.5px solid var(--c-encre);
+  border-radius: var(--r-pilule);
+  font-size: var(--t-sm);
+  font-weight: 700;
+  color: var(--c-encre);
+}
+
+@media (min-width: 600px) {
+  .filtres__prix {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .filtres {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    align-items: end;
+    gap: var(--e5);
+  }
+
+  .filtres__valider {
+    width: auto;
+    white-space: nowrap;
+  }
+
+  .resultats__titre {
+    font-size: var(--t-2xl);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .bouton, .saisie, .carte-plat { transition: none; }
-  .bouton:hover, .bouton:active, .carte-plat:hover { transform: none; }
+  .bouton, .saisie, .carte-plat, .puce { transition: none; }
+  .bouton:hover, .bouton:active, .carte-plat:hover, .puce:hover { transform: none; }
 }
