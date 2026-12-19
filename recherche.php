@@ -16,7 +16,6 @@ try {
     $erreurs['base'] = 'Le catalogue est momentanément indisponible. Veuillez réessayer plus tard.';
 }
 
-// Appel Fetch : on renvoie uniquement la zone de résultats.
 if (($_GET['fragment'] ?? '') === '1') {
     afficher_resultats($plats, $erreurs, $actif);
     exit;
@@ -26,11 +25,24 @@ $infoPrix = $bornes['mini'] !== null
     ? 'Prix des plats : de ' . formater_prix_nombre($bornes['mini']) . ' à ' . formater_prix_nombre($bornes['maxi']) . ' €'
     : '';
 
+$listeCategories = ['Plat chaud', 'Plat froid', 'Salade', 'Sandwich', 'Bowl', 'Dessert'];
+$listeNutri = ['A', 'B', 'C', 'D'];
+
 afficher_entete('Recherche', 'recherche');
 afficher_debut_catalogue('Recherche');
 ?>
         <div class="recherche">
             <form class="filtres" id="form-filtres" method="get" action="recherche.php">
+                <div class="champ" style="grid-column: 1 / -1;">
+                    <label class="champ__label" for="q">Rechercher un plat</label>
+                    <div class="saisie">
+                        <?= icone('recherche', 20) ?>
+                        <input class="saisie__input" id="q" name="q" type="text"
+                               maxlength="100" autocomplete="off"
+                               placeholder="Ex. lasagnes, salade, pizza…"
+                               value="<?= e($filtres['q']) ?>">
+                    </div>
+                </div>
                 <fieldset class="filtres__groupe">
                     <legend class="filtres__legende">Critères</legend>
                     <div class="puces">
@@ -40,9 +52,21 @@ afficher_debut_catalogue('Recherche');
                             <span>Moins de 5 €</span>
                         </label>
                         <label class="puce">
-                            <input type="checkbox" name="nutriscore" value="A" <?= $filtres['nutriscore'] === 'A' ? 'checked' : '' ?>>
-                            <span>Nutri-score A</span>
+                            <input type="checkbox" name="mieux_notes" value="1" <?= $filtres['mieux_notes'] ? 'checked' : '' ?>>
+                            <span>4★ et plus</span>
                         </label>
+                        <?php foreach ($listeNutri as $n): ?>
+                            <label class="puce">
+                                <input type="checkbox" name="nutriscore[]" value="<?= e($n) ?>" <?= in_array($n, $filtres['nutriscore'], true) ? 'checked' : '' ?>>
+                                <span>Nutri-score <?= e($n) ?></span>
+                            </label>
+                        <?php endforeach; ?>
+                        <?php foreach ($listeCategories as $cat): ?>
+                            <label class="puce">
+                                <input type="checkbox" name="categorie[]" value="<?= e($cat) ?>" <?= in_array($cat, $filtres['categories'], true) ? 'checked' : '' ?>>
+                                <span><?= e($cat) ?></span>
+                            </label>
+                        <?php endforeach; ?>
                     </div>
                 </fieldset>
                 <fieldset class="filtres__groupe">

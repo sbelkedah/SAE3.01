@@ -1,12 +1,3 @@
-/* ==========================================================================
-   À Table — feuille de style (mobile-first)
-1. Variables  2. Base  3. Composants (bouton, champ, carte, badge, lien)
-4. Mise en page (en-tête, navigation, scène)  5. Tablette  6. Ordinateur
-7. Catalogue & plats  8. Recherche & filtres
-   Identité : moodboard + UI Kit Figma (vert Click & Collect, beurre, Mochiy Pop P One / Montserrat)
-   ========================================================================== */
-
-/* ---------- 1. Variables ---------- */
 @font-face {
   font-family: 'Mochiy Pop P One';
   src: url('../fonts/mochiy-pop-p-one-latin-400-normal.woff2') format('woff2');
@@ -21,41 +12,36 @@
 }
 
 :root {
-  /* Couleurs */
-  --c-creme: #fffef3;          /* fond des pages */
-  --c-beurre: #fff4b7;         /* en-tête, navigation (UI Kit) */
+  --c-creme: #fffef3;
+  --c-beurre: #fff4b7;
   --c-beurre-clair: #fffad6;
-  --c-encre: #1a1a1a;          /* texte, contours, ombres dures */
-  --c-gris: #5c5c5c;           /* texte secondaire (6,9:1 sur blanc) */
-  --c-vert: #4ee57c;           /* action principale (UI Kit) */
-  --c-vert-vif: #00c73c;       /* accent de marque (moodboard) */
+  --c-encre: #1a1a1a;
+  --c-gris: #5c5c5c;
+  --c-vert: #4ee57c;
+  --c-vert-vif: #00c73c;
   --c-vert-pale: #d4ffe1;
-  --c-tomate: #d63a1e;         /* erreurs (5,0:1 sur blanc) */
+  --c-tomate: #d63a1e;
   --c-blanc: #fff;
-  --c-bord-champ: #767676;     /* 4,5:1 : contour de champ lisible */
+  --c-bord-champ: #767676;
 
-  /* Espacements */
   --e1: 4px; --e2: 8px; --e3: 12px; --e4: 16px; --e5: 24px;
   --e6: 32px; --e7: 40px; --e8: 48px; --e9: 64px;
 
-  /* Typographie */
   --police-titre: 'Mochiy Pop P One', 'Montserrat', Arial, sans-serif;
   --police-texte: 'Montserrat', Arial, sans-serif;
-  --t-sm: .875rem;   /* 14 px */
-  --t-base: 1rem;    /* 16 px */
-  --t-lg: 1.125rem;  /* 18 px */
-  --t-xl: 1.5rem;    /* 24 px */
-  --t-2xl: 2rem;     /* 32 px */
-  --t-3xl: 2.5rem;   /* 40 px */
-  --t-display: 4rem; /* 64 px */
+  --t-sm: .875rem;
+  --t-base: 1rem;
+  --t-lg: 1.125rem;
+  --t-xl: 1.5rem;
+  --t-2xl: 2rem;
+  --t-3xl: 2.5rem;
+  --t-display: 4rem;
 
-  /* Formes */
   --r-md: 12px; --r-lg: 20px; --r-pilule: 999px;
   --trait: 2px solid var(--c-encre);
   --ombre-dure: 4px 4px 0 var(--c-encre);
   --ombre-bouton: 3px 3px 0 var(--c-encre);
 
-  /* Dimensions des composants */
   --h-champ: 56px;
   --h-bouton: 56px;
   --h-bouton-petit: 44px;
@@ -64,7 +50,6 @@
   --cible: 44px;
 }
 
-/* ---------- 2. Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
@@ -85,10 +70,8 @@ img, svg { max-width: 100%; }
 
 .app { position: relative; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
 
-/* ---------- 3. Composants ---------- */
 .icone { flex-shrink: 0; }
 
-/* Bouton : blanc par défaut, vert pour l'action principale (UI Kit) */
 .bouton {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--e2);
   min-height: var(--h-bouton); padding: 0 var(--e5);
@@ -105,7 +88,6 @@ img, svg { max-width: 100%; }
 .bouton--petit { white-space: nowrap; min-height: var(--h-bouton-petit); padding: 0 var(--e4); font-size: var(--t-sm); box-shadow: 2px 2px 0 var(--c-encre); }
 .bouton[aria-disabled="true"] { opacity: .6; cursor: progress; }
 
-/* Champ de formulaire */
 .champ { display: flex; flex-direction: column; gap: var(--e2); min-width: 0; }
 .champ__label { font-size: var(--t-sm); font-weight: 700; line-height: 1.3; }
 .saisie {
@@ -124,7 +106,6 @@ img, svg { max-width: 100%; }
 .saisie--erreur { border-color: var(--c-tomate); }
 .champ__erreur, .alerte { color: var(--c-tomate); font-size: var(--t-sm); font-weight: 600; line-height: 1.4; }
 
-/* Carte « sticker » */
 .carte {
   display: flex; flex-direction: column; gap: var(--e5); width: 100%;
   padding: var(--e5) var(--e4);
@@ -163,7 +144,6 @@ img, svg { max-width: 100%; }
 
 .formulaire { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e5); }
 
-/* ---------- 4. Mise en page : mobile (< 768 px) ---------- */
 .entete { position: relative; z-index: 10; height: var(--h-entete); background: var(--c-beurre); border-bottom: var(--trait); }
 .entete__barre { display: flex; align-items: center; justify-content: flex-end; height: 100%; padding: 0 var(--e4) 0 var(--e5); }
 .marque { display: flex; align-items: center; gap: var(--e3); min-width: var(--cible); min-height: 56px; color: var(--c-encre); text-decoration: none; }
@@ -172,7 +152,6 @@ img, svg { max-width: 100%; }
 .compte { display: none; }
 .entete__salut { position: absolute; left: var(--e5); top: 58px; font-size: var(--t-sm); font-weight: 700; line-height: 1.3; }
 
-/* Le h1 est dans <main> ; sur mobile il s'affiche dans la zone de l'en-tête (maquettes) */
 .page-titre {
   position: absolute; z-index: 11; top: 20px; left: var(--e5); max-width: calc(100% - 104px);
   font: 400 var(--t-xl)/1.25 var(--police-titre);
@@ -185,7 +164,6 @@ img, svg { max-width: 100%; }
 }
 .scene__panneau { display: flex; flex-direction: column; width: 100%; max-width: 560px; margin: 0 auto; }
 
-/* Navigation : barre basse */
 .nav {
   position: fixed; z-index: 20; left: 0; right: 0; bottom: 0;
   display: flex; align-items: center; justify-content: space-around;
@@ -201,7 +179,6 @@ a.nav__item:hover { color: var(--c-encre); background: var(--c-beurre-clair); }
 .nav__item[aria-current="page"] { color: var(--c-encre); background: var(--c-vert); border: var(--trait); }
 .nav__item--inactif { opacity: .55; cursor: default; }
 
-/* ---------- 5. Tablette (≥ 768 px) ---------- */
 @media (min-width: 768px) {
   :root { --h-entete: 80px; }
   body { background-image: radial-gradient(rgba(26, 26, 26, .09) 1.5px, transparent 1.5px); background-size: 24px 24px; }
@@ -225,11 +202,9 @@ a.nav__item:hover { color: var(--c-encre); background: var(--c-beurre-clair); }
   .nav { gap: var(--e7); justify-content: center; }
 }
 
-/* ---------- 6. Ordinateur (≥ 1024 px) ---------- */
 @media (min-width: 1024px) {
   :root { --h-entete: 88px; }
 
-  /* En-tête : marque | navigation centrée | compte */
   .entete__barre { display: grid; grid-template-columns: auto 1fr auto; column-gap: var(--e5); max-width: 1360px; margin: 0 auto; padding: 0 var(--e7); }
   .compte { justify-content: flex-end; }
   .nav { justify-self: center; }
@@ -242,9 +217,8 @@ a.nav__item:hover { color: var(--c-encre); background: var(--c-beurre-clair); }
     font-size: var(--t-base); border: 2px solid transparent; border-radius: var(--r-pilule);
   }
   .nav__item[aria-current="page"] { box-shadow: 2px 2px 0 var(--c-encre); }
-  .carte__actions--mobile { display: none; } /* la déconnexion est dans l'en-tête */
+  .carte__actions--mobile { display: none; }
 
-  /* Scène : texte de marque à gauche, panneau à droite */
   .scene {
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); align-items: center; gap: var(--e9);
     width: 100%; max-width: 1360px; margin: 0 auto; padding: var(--e8) var(--e7);
@@ -264,7 +238,7 @@ a.nav__item:hover { color: var(--c-encre); background: var(--c-beurre-clair); }
 }
 
 @media (min-width: 1024px) and (max-width: 1279px) {
-  .marque__nom { display: none; } /* logo seul : la place manque à côté de la navigation et du compte */
+  .marque__nom { display: none; }
   .nav__item { padding: 0 var(--e3); }
   .nav { gap: var(--e1); }
   .entete__barre { padding: 0 var(--e5); column-gap: var(--e3); }
@@ -274,7 +248,6 @@ a.nav__item:hover { color: var(--c-encre); background: var(--c-beurre-clair); }
   .scene { grid-template-columns: minmax(0, 1fr) minmax(0, 560px); }
 }
 
-/* ---------- 7. Catalogue & cartes de plats ---------- */
 .catalogue {
   width: 100%;
   max-width: 1360px;
@@ -403,7 +376,6 @@ a.nav__item:hover { color: var(--c-encre); background: var(--c-beurre-clair); }
   .grille-plats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
-/* ---------- 8. Recherche & filtres ---------- */
 .recherche {
   display: flex;
   flex-direction: column;
@@ -437,7 +409,6 @@ a.nav__item:hover { color: var(--c-encre); background: var(--c-beurre-clair); }
   color: var(--c-encre);
 }
 
-/* Puces de critères */
 .puces {
   display: flex;
   flex-wrap: wrap;
@@ -476,13 +447,11 @@ a.nav__item:hover { color: var(--c-encre); background: var(--c-beurre-clair); }
   cursor: pointer;
 }
 
-/* État actif (puce "Tous" ou case cochée) */
 .puce--actif,
 .puce:has(input[type="checkbox"]:checked) {
   background: var(--c-vert);
 }
 
-/* Champs Prix min / max */
 .filtres__prix {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -495,7 +464,6 @@ a.nav__item:hover { color: var(--c-encre); background: var(--c-beurre-clair); }
   color: var(--c-gris);
 }
 
-/* En-tête de la zone résultats */
 .resultats {
   display: flex;
   flex-direction: column;
@@ -555,4 +523,27 @@ a.nav__item:hover { color: var(--c-encre); background: var(--c-beurre-clair); }
 @media (prefers-reduced-motion: reduce) {
   .bouton, .saisie, .carte-plat, .puce { transition: none; }
   .bouton:hover, .bouton:active, .carte-plat:hover, .puce:hover { transform: none; }
+}
+
+.sr-seul { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.js .filtres__valider { display: none; }
+.resultats--chargement .resultats__contenu { opacity: .55; transition: opacity .15s ease; }
+
+.carte-plat__note { margin: 0; font-size: var(--t-sm); font-weight: 700; }
+.carte-plat__note--vide { color: var(--c-gris); font-weight: 400; }
+
+.avis { margin-top: var(--e3); border-top: 2px dashed var(--c-bord-champ); padding-top: var(--e2); }
+.avis--vide { color: var(--c-gris); font-size: var(--t-sm); }
+.avis__resume {
+  display: flex; align-items: center; min-height: var(--cible);
+  font-size: var(--t-sm); font-weight: 700; cursor: pointer;
+}
+.avis__liste { display: flex; flex-direction: column; gap: var(--e3); margin: 0; padding: 0; list-style: none; }
+.avis__item { padding: var(--e3); background: var(--c-beurre-clair); border: 2px solid var(--c-encre); border-radius: var(--r-md); }
+.avis__entete { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--e1) var(--e2); margin: 0 0 var(--e1); font-size: var(--t-sm); }
+.avis__meta { color: var(--c-gris); }
+.avis__texte { margin: 0; font-size: var(--t-sm); line-height: 1.5; overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) {
+  .resultats--chargement .resultats__contenu { transition: none; }
 }

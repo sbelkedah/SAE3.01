@@ -1,6 +1,4 @@
 <?php
-ini_set('display_errors', '1');
-error_reporting(E_ALL);
 require __DIR__ . '/includes/bootstrap.php';
 
 try {
@@ -26,35 +24,9 @@ afficher_debut_catalogue('Page d’Accueil');
             <?php elseif (!$plats): ?>
                 <p class="carte__texte">Aucun plat disponible pour le moment.</p>
             <?php else: ?>
-                <div class="grille-plats">
-                    <?php foreach ($plats as $plat): ?>
-                        <article class="carte-plat">
-                            <img
-                                class="carte-plat__image"
-                                src="<?= e($plat['image_url']) ?>"
-                                alt="<?= e($plat['nom_plat']) ?>"
-                                loading="lazy"
-                            >
-                            <div class="carte-plat__corps">
-                                <span class="carte-plat__categorie"><?= e($plat['categorie']) ?></span>
-                                <h3 class="carte-plat__nom"><?= e($plat['nom_plat']) ?></h3>
-                                <p class="carte-plat__desc"><?= e($plat['description']) ?></p>
-                                <div class="carte-plat__pied">
-                                    <span class="carte-plat__prix"><?= e($plat['prix']) ?> €</span>
-                                    <?php if (!empty($plat['nutriscore'])): ?>
-                                        <span class="carte-plat__nutri carte-plat__nutri--<?= strtolower(e($plat['nutriscore'])) ?>">
-                                            Nutri-Score <?= e($plat['nutriscore']) ?>
-                                        </span>
-                                    <?php endif; ?>
-                                </div>
-                            </div>
-                        </article>
-                    <?php endforeach; ?>
-                </div>
+                <?php afficher_grille_plats($plats); ?>
             <?php endif; ?>
         </section>
 <?php
 afficher_fin_catalogue();
 afficher_pied();
-
-

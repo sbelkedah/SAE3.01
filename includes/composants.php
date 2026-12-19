@@ -5,7 +5,6 @@ require_once __DIR__ . '/icones.php';
 
 const SLOGAN = 'La rapidité et le Click & Collect pour les étudiants de l’IUT.';
 
-/** Affiche un champ de formulaire : <label> lié, erreur associée via aria-describedby. */
 function champ(string $id, string $label, string $type, string $valeur, ?string $erreur, array $o = []): void
 {
     $erreurId = $id . '-erreur';
@@ -30,13 +29,12 @@ function champ(string $id, string $label, string $type, string $valeur, ?string 
     <?php
 }
 
-/** Navigation principale : barre basse sur mobile/tablette, barre d'en-tête sur ordinateur. */
 function afficher_nav(string $active): void
 {
     $items = [
         ['accueil', 'Accueil', 'index.php'],
         ['recherche', 'Recherche', 'recherche.php'],
-        ['commandes', 'Commandes', null],   // sprints suivants
+        ['commandes', 'Commandes', null],
         ['profil', 'Profil', 'profil.php'],
     ];
     echo '<nav class="nav" aria-label="Navigation principale">';
@@ -52,7 +50,6 @@ function afficher_nav(string $active): void
     echo '</nav>';
 }
 
-/** En-tête commun : logo cliquable, navigation, espace compte (US4) et prénom en session. */
 function afficher_entete(string $titrePage, string $active = 'profil'): void
 {
     $connecte = utilisateur_connecte();
@@ -96,7 +93,6 @@ function afficher_entete(string $titrePage, string $active = 'profil'): void
     <?php
 }
 
-/** Ouvre le <main> : titre de page (h1), slogan et décor, puis la zone du panneau. */
 function afficher_debut_page(string $h1): void
 {
     ?>
@@ -133,14 +129,12 @@ function afficher_pied(): void
     ?>
 </div>
 <script src="assets/js/main.js"></script>
+<script src="assets/js/filtres.js"></script>
 </body>
 </html>
     <?php
 }
 
-/**
- * Carte « compte » (accueil et profil) : invitation à se connecter, ou prénom + déconnexion.
- */
 function afficher_carte_compte(string $titreVisiteur, string $texteVisiteur, string $texteConnecte = ''): void
 {
     $connecte = utilisateur_connecte();
@@ -168,7 +162,6 @@ function afficher_carte_compte(string $titreVisiteur, string $texteVisiteur, str
     <?php
 }
 
-/** Ouvre le <main> pour les pages catalogue (Accueil, Recherche). */
 function afficher_debut_catalogue(string $h1): void
 {
     ?>
@@ -184,13 +177,50 @@ function afficher_fin_catalogue(): void
     <?php
 }
 
-/** Affiche la grille des plats (utilisée sur index.php et recherche.php). */
+function afficher_note_plat(array $plat): void
+{
+    if ($plat['nb_notes'] === 0) {
+        echo '<p class="carte-plat__note carte-plat__note--vide">Pas encore noté</p>';
+        return;
+    }
+    $note = formater_note($plat['moyenne']);
+    $nb   = $plat['nb_notes'] . ' avis';
+    echo '<p class="carte-plat__note">'
+        . '<span class="sr-seul">Note moyenne : ' . e($note) . ' sur 5, ' . e($nb) . '</span>'
+        . '<span aria-hidden="true">★ ' . e($note) . '/5 · ' . e($nb) . '</span></p>';
+}
+
+function afficher_commentaires_plat(array $plat): void
+{
+    $nb = count($plat['commentaires']);
+    if ($nb === 0) {
+        echo '<p class="avis avis--vide">Aucun commentaire pour le moment</p>';
+        return;
+    }
+    ?>
+    <details class="avis">
+        <summary class="avis__resume">Commentaires (<?= $nb ?>)</summary>
+        <ul class="avis__liste">
+            <?php foreach ($plat['commentaires'] as $avis): ?>
+                <li class="avis__item">
+                    <p class="avis__entete">
+                        <strong><?= e($avis['prenom']) ?></strong>
+                        <span class="avis__meta">★ <?= (int) $avis['note'] ?>/5 · <?= e(formater_date($avis['date_avis'])) ?></span>
+                    </p>
+                    <p class="avis__texte"><?= e($avis['commentaire']) ?></p>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    </details>
+    <?php
+}
+
 function afficher_grille_plats(array $plats): void
 {
     ?>
     <div class="grille-plats">
         <?php foreach ($plats as $plat): ?>
-            <article class="carte-plat">
+            <article class="carte-plat" data-id-plat="<?= (int) $plat['id_plat'] ?>">
                 <img
                     class="carte-plat__image"
                     src="<?= e($plat['image_url']) ?>"
@@ -201,6 +231,7 @@ function afficher_grille_plats(array $plats): void
                     <span class="carte-plat__categorie"><?= e($plat['categorie']) ?></span>
                     <h3 class="carte-plat__nom"><?= e($plat['nom_plat']) ?></h3>
                     <p class="carte-plat__desc"><?= e($plat['description']) ?></p>
+                    <?php afficher_note_plat($plat); ?>
                     <div class="carte-plat__pied">
                         <span class="carte-plat__prix"><?= e($plat['prix']) ?> €</span>
                         <?php if (!empty($plat['nutriscore'])): ?>
@@ -209,6 +240,7 @@ function afficher_grille_plats(array $plats): void
                             </span>
                         <?php endif; ?>
                     </div>
+                    <?php afficher_commentaires_plat($plat); ?>
                 </div>
             </article>
         <?php endforeach; ?>
@@ -216,13 +248,16 @@ function afficher_grille_plats(array $plats): void
     <?php
 }
 
-/** Affiche les résultats de recherche ou les messages d'erreur / aucun résultat. */
 function afficher_resultats(array $plats, array $erreurs = [], bool $actif = false): void
 {
+    $nb = empty($erreurs) ? count($plats) : 0;
+    echo '<div class="resultats__contenu" data-compte="' . e(libelle_nombre_plats($nb)) . '">';
+
     if (!empty($erreurs)) {
         foreach ($erreurs as $msg) {
             echo '<p class="alerte" role="alert">' . e($msg) . '</p>';
         }
+        echo '</div>';
         return;
     }
 
@@ -231,8 +266,10 @@ function afficher_resultats(array $plats, array $erreurs = [], bool $actif = fal
             ? 'Aucun plat ne correspond à vos critères de recherche.'
             : 'Aucun plat disponible pour le moment.';
         echo '<p class="carte__texte">' . e($texte) . '</p>';
+        echo '</div>';
         return;
     }
 
     afficher_grille_plats($plats);
+    echo '</div>';
 }

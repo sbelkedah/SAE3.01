@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/** Échappement systématique pour tout affichage (anti-XSS). */
 function e(?string $valeur): string
 {
     return htmlspecialchars($valeur ?? '', ENT_QUOTES, 'UTF-8');
@@ -13,22 +12,44 @@ function rediriger(string $url): never
     exit;
 }
 
-/** Longueur en caractères (UTF-8), sans dépendre de l'extension mbstring. */
 function longueur(string $texte): int
 {
     return function_exists('mb_strlen') ? mb_strlen($texte, 'UTF-8') : (int) preg_match_all('/./su', $texte);
 }
 
-/** Lit et valide les filtres passés dans l'URL (GET) pour recherche.php. */
 function lire_filtres(array $get): array
 {
     $erreurs = [];
+    $q = (isset($get['q']) && is_string($get['q'])) ? trim($get['q']) : '';
     $moins5 = !empty($get['moins_de_5']);
-    $nutriscore = (($get['nutriscore'] ?? '') === 'A') ? 'A' : '';
+    $mieuxNotes = !empty($get['mieux_notes']);
+
+    $nutriAutorises = ['A', 'B', 'C', 'D', 'E'];
+    $nutriscore = [];
+    if (isset($get['nutriscore'])) {
+        $brut = is_array($get['nutriscore']) ? $get['nutriscore'] : [$get['nutriscore']];
+        foreach ($brut as $n) {
+            if (is_string($n) && in_array($n, $nutriAutorises, true)) {
+                $nutriscore[] = $n;
+            }
+        }
+        $nutriscore = array_values(array_unique($nutriscore));
+    }
+
+    $catAutorisees = ['Plat chaud', 'Plat froid', 'Salade', 'Sandwich', 'Bowl', 'Dessert'];
+    $categories = [];
+    if (isset($get['categorie']) && is_array($get['categorie'])) {
+        foreach ($get['categorie'] as $c) {
+            if (is_string($c) && in_array($c, $catAutorisees, true)) {
+                $categories[] = $c;
+            }
+        }
+        $categories = array_values(array_unique($categories));
+    }
 
     $prixMin = null;
-    if (isset($get['prix_min']) && trim((string) $get['prix_min']) !== '') {
-        $val = str_replace(',', '.', trim((string) $get['prix_min']));
+    if (isset($get['prix_min']) && is_string($get['prix_min']) && trim($get['prix_min']) !== '') {
+        $val = str_replace(',', '.', trim($get['prix_min']));
         if (is_numeric($val) && (float) $val >= 0) {
             $prixMin = (float) $val;
         } else {
@@ -37,8 +58,8 @@ function lire_filtres(array $get): array
     }
 
     $prixMax = null;
-    if (isset($get['prix_max']) && trim((string) $get['prix_max']) !== '') {
-        $val = str_replace(',', '.', trim((string) $get['prix_max']));
+    if (isset($get['prix_max']) && is_string($get['prix_max']) && trim($get['prix_max']) !== '') {
+        $val = str_replace(',', '.', trim($get['prix_max']));
         if (is_numeric($val) && (float) $val >= 0) {
             $prixMax = (float) $val;
         } else {
@@ -51,16 +72,25 @@ function lire_filtres(array $get): array
     }
 
     return [[
-        'moins5'     => $moins5,
-        'nutriscore' => $nutriscore,
-        'prix_min'   => $prixMin,
-        'prix_max'   => $prixMax,
+        'q'           => $q,
+        'moins5'      => $moins5,
+        'mieux_notes' => $mieuxNotes,
+        'nutriscore'  => $nutriscore,
+        'categories'  => $categories,
+        'prix_min'    => $prixMin,
+        'prix_max'    => $prixMax,
     ], $erreurs];
 }
 
 function filtres_actifs(array $f): bool
 {
-    return $f['moins5'] || $f['nutriscore'] !== '' || $f['prix_min'] !== null || $f['prix_max'] !== null;
+    return $f['q'] !== ''
+        || $f['moins5']
+        || $f['mieux_notes']
+        || !empty($f['nutriscore'])
+        || !empty($f['categories'])
+        || $f['prix_min'] !== null
+        || $f['prix_max'] !== null;
 }
 
 function formater_prix_nombre(float $prix): string
@@ -74,4 +104,15 @@ function libelle_nombre_plats(int $nb): string
         return 'Aucun plat trouvé';
     }
     return $nb === 1 ? '1 plat trouvé' : $nb . ' plats trouvés';
+}
+
+function formater_note(float $note): string
+{
+    return number_format($note, 1, ',', ' ');
+}
+
+function formater_date(string $dateSql): string
+{
+    $date = DateTime::createFromFormat('Y-m-d', $dateSql);
+    return $date ? $date->format('d/m/Y') : '';
 }
