@@ -2,6 +2,13 @@
 
 Inscription, connexion sécurisée, déconnexion et affichage du prénom (PHP 8 natif, PDO, MySQL).
 
+## Sprint 2 : catalogue et filtres
+- `index.php` : « Nos plats » (US1, cartes lues dans `PLAT`). `recherche.php` : filtres « Moins de 5 € », « Nutri-score A » et tranche de prix min/max (US3, US4).
+- Les filtres se combinent (ET) ; JavaScript (`assets/js/filtres.js`) appelle `recherche.php?fragment=1` avec Fetch ; PHP valide les valeurs et interroge la base (requête préparée, `models/plat.php`). Sans JavaScript, le formulaire fonctionne par envoi classique.
+- Images : `assets/plats/<image_url>.webp`, le nom du fichier correspond exactement à `PLAT.image_url` (20 images, 1,3 Mo au total).
+- **US2 (végétarien / sans allergènes) non développée** : la base ne contient aucune information de régime ni d'allergène (en attente de décision de l'équipe).
+- Pas d'ajout au panier, de détail de plat ni de recherche textuelle (sprints suivants).
+
 ## Installation (XAMPP / MAMP / WAMP / hébergement)
 1. Copier le dossier `sae301/` dans `htdocs` (ou `www`).
 2. Base de données : la base de référence est celle de `sql/export_base_reelle.sql` (tables en latin1, 20 plats).
