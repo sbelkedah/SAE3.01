@@ -34,17 +34,24 @@ function afficher_nav(string $active): void
     $items = [
         ['accueil', 'Accueil', 'index.php'],
         ['recherche', 'Recherche', 'recherche.php'],
-        ['commandes', 'Commandes', null],
+        ['commandes', 'Commande', 'panier.php'],
         ['profil', 'Profil', 'profil.php'],
     ];
     echo '<nav class="nav" aria-label="Navigation principale">';
     foreach ($items as [$cle, $libelle, $href]) {
         $contenu = icone($cle, 24) . '<span class="nav__libelle">' . e($libelle) . '</span>';
+        if ($cle === 'commandes') {
+            // Compteur d'articles (mis à jour par panier.js) ; texte vocalisé pour les lecteurs d'écran
+            $nb = panier_nb_articles();
+            $contenu .= '<span class="nav__badge" data-panier-nb' . ($nb > 0 ? '' : ' hidden') . '>' . $nb . '</span>'
+                . '<span class="sr-seul" data-panier-nb-texte>' . ($nb > 0 ? '(' . $nb . ' article' . ($nb > 1 ? 's' : '') . ')' : '') . '</span>';
+        }
         if ($href === null) {
             echo '<span class="nav__item nav__item--inactif" aria-disabled="true">' . $contenu . '</span>';
         } else {
             $courant = $active === $cle ? ' aria-current="page"' : '';
-            echo '<a class="nav__item" href="' . e($href) . '"' . $courant . '>' . $contenu . '</a>';
+            $classe = 'nav__item' . ($cle === 'commandes' ? ' nav__item--panier' : '');
+            echo '<a class="' . $classe . '" href="' . e($href) . '"' . $courant . '>' . $contenu . '</a>';
         }
     }
     echo '</nav>';
@@ -64,6 +71,7 @@ function afficher_entete(string $titrePage, string $active = 'profil'): void
     <link rel="apple-touch-icon" href="assets/img/logo.png">
     <link rel="preload" href="assets/fonts/mochiy-pop-p-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/panier.css">
 </head>
 <body>
 <a class="evitement" href="#contenu">Aller au contenu</a>
@@ -132,6 +140,7 @@ function afficher_pied(): void
 </div>
 <script src="assets/js/main.js"></script>
 <script src="assets/js/filtres.js"></script>
+<script src="assets/js/panier.js"></script>
 </body>
 </html>
     <?php
@@ -242,6 +251,15 @@ function afficher_grille_plats(array $plats): void
                             </span>
                         <?php endif; ?>
                     </div>
+                    <form class="carte-plat__ajout" method="post" action="panier.php" data-ajout-panier>
+                        <?= csrf_champ() ?>
+                        <input type="hidden" name="action" value="ajouter">
+                        <input type="hidden" name="id_plat" value="<?= (int) $plat['id_plat'] ?>">
+                        <button class="bouton bouton--petit bouton--bloc bouton--primaire" type="submit">
+                            <?= icone('commandes', 20) ?><span data-libelle>Ajouter au panier</span>
+                            <span class="sr-seul"> : <?= e($plat['nom_plat']) ?></span>
+                        </button>
+                    </form>
                     <?php afficher_commentaires_plat($plat); ?>
                 </div>
             </article>
@@ -275,3 +293,40 @@ function afficher_resultats(array $plats, array $erreurs = [], bool $actif = fal
     afficher_grille_plats($plats);
     echo '</div>';
 }
+
+/** Ligne du panier (maquette « Encadré-Plat ») : image, nom, quantité − / + , sous-total, retrait. */
+function afficher_ligne_panier(array $ligne): void
+{
+    $id  = (int) $ligne['id_plat'];
+    $nom = $ligne['nom'];
+    $q   = (int) $ligne['quantite'];
+    ?>
+    <li class="panier-ligne" data-id-plat="<?= $id ?>" data-quantite="<?= $q ?>" data-max="<?= (int) $ligne['quantite_max'] ?>">
+        <img class="panier-ligne__image" src="<?= e($ligne['image']) ?>" width="72" height="72" alt="" loading="lazy">
+        <div class="panier-ligne__infos">
+            <h2 class="panier-ligne__nom"><?= e($nom) ?></h2>
+            <p class="panier-ligne__unitaire"><?= e($ligne['unitaire']) ?> l’unité</p>
+        </div>
+        <form class="quantite" method="post" action="panier.php">
+            <?= csrf_champ() ?>
+            <input type="hidden" name="action" value="quantite">
+            <input type="hidden" name="id_plat" value="<?= $id ?>">
+            <div class="quantite__groupe" role="group" aria-label="Quantité : <?= e($nom) ?>">
+                <button class="quantite__btn quantite__btn--moins" type="submit" name="quantite" value="<?= $q - 1 ?>" data-delta="-1"
+                        aria-label="Diminuer la quantité de <?= e($nom) ?>" <?= $q <= 1 ? 'disabled' : '' ?>><?= icone('moins', 20) ?></button>
+                <output class="quantite__valeur" data-quantite-valeur><?= $q ?></output>
+                <button class="quantite__btn quantite__btn--plus" type="submit" name="quantite" value="<?= $q + 1 ?>" data-delta="1"
+                        aria-label="Augmenter la quantité de <?= e($nom) ?>" <?= $q >= (int) $ligne['quantite_max'] ? 'disabled' : '' ?>><?= icone('plus', 20) ?></button>
+            </div>
+        </form>
+        <p class="panier-ligne__prix"><span class="sr-seul">Sous-total : </span><span data-sous-total><?= e($ligne['sous_total']) ?></span></p>
+        <form class="panier-ligne__retirer" method="post" action="panier.php">
+            <?= csrf_champ() ?>
+            <input type="hidden" name="action" value="retirer">
+            <input type="hidden" name="id_plat" value="<?= $id ?>">
+            <button class="panier-ligne__btn-retirer" type="submit" aria-label="Retirer <?= e($nom) ?> du panier"><?= icone('corbeille', 22) ?></button>
+        </form>
+    </li>
+    <?php
+}
+
