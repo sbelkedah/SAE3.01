@@ -110,6 +110,12 @@ function panier_retirer(int $idPlat): void
     }
 }
 
+/** Vide le panier (après validation de la commande). */
+function panier_vider(): void
+{
+    panier_enregistrer([]);
+}
+
 /**
  * État complet du panier : lignes, sous-totaux, total (tout est calculé ici, côté serveur).
  * Les plats supprimés ou devenus indisponibles sont retirés de la session pour garder un panier cohérent.

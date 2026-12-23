@@ -11,6 +11,7 @@ require_once __DIR__ . '/validation.php';
 require_once __DIR__ . '/../models/utilisateur.php';
 require_once __DIR__ . '/../models/plat.php';
 require_once __DIR__ . '/../models/panier.php';
+require_once __DIR__ . '/commande.php';
 require_once __DIR__ . '/composants.php';
 require_once __DIR__ . '/confirmation.php';
 

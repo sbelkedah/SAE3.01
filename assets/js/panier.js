@@ -70,6 +70,10 @@
     }
     majCompteur(etat.nb_articles);
 
+    // Le formulaire de commande envoie la version du panier affiché : le serveur refuse une version périmée
+    var champVersion = document.getElementById('panier-version');
+    if (champVersion && typeof etat.version === 'number') { champVersion.value = String(etat.version); }
+
     var liste = document.getElementById('panier-liste');
     if (!liste) { return; } // pas sur la page du panier
 

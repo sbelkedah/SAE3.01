@@ -3,11 +3,11 @@ require __DIR__ . '/includes/bootstrap.php';
 
 /*
  * Panier : page (GET) + actions (POST).
- * Actions : ajouter (+1), quantite (nouvelle quantité), retirer (supprime la ligne).
+ * Actions : ajouter (+1), quantite (nouvelle quantité), retirer (supprime la ligne), commander (formulaire).
  * Avec JavaScript (en-tête X-Requested-With: fetch) la réponse est un JSON contenant l'état complet du panier ;
  * sans JavaScript, on redirige vers la page (le formulaire reste fonctionnel).
  */
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') !== 'commander') {
     $json   = ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'fetch';
     $statut = 200;
     $erreur = null;
@@ -62,6 +62,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     rediriger('panier.php');
 }
 
+// Validation de la commande (formulaire classique : en cas d'erreur la page est réaffichée avec les saisies)
+$valeursCommande = ['prenom' => '', 'nom' => '', 'contact' => ''];
+$erreursCommande = [];
+$erreurCommande  = null;
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'commander') {
+    try {
+        $etatCommande = panier_etat();
+        [$valeursCommande, $erreursCommande] = valider_commande($_POST);
+        $versionVue = filter_var($_POST['panier_version'] ?? null, FILTER_VALIDATE_INT);
+
+        if (!csrf_valide()) {
+            $erreurCommande = 'Votre session a expiré. Rechargez la page.';
+        } elseif ($etatCommande['vide']) {
+            $erreurCommande = 'Votre panier est vide. Ajoutez au moins un plat avant de valider.';
+        } elseif ($versionVue !== $etatCommande['version']) {
+            // Le panier a changé (autre onglet, plat devenu indisponible…) : on ne valide pas à l'aveugle
+            $erreurCommande = 'Votre panier a été modifié depuis l’affichage de cette page. Vérifiez-le, puis validez de nouveau.';
+        } elseif (!$erreursCommande) {
+            enregistrer_commande($valeursCommande, $etatCommande);
+            rediriger('commande_confirmee.php#contenu'); // « #contenu » remplace le #commande du formulaire dans l'adresse
+        }
+    } catch (PDOException | RuntimeException $e) {
+        if ($e instanceof PDOException) {
+            error_log('Commande : erreur SQL ' . $e->getCode());
+        }
+        $erreurCommande = 'La commande est momentanément indisponible. Veuillez réessayer plus tard.';
+    }
+}
+
 // Message d'erreur laissé par une action sans JavaScript (affiché une seule fois)
 $erreurFlash = $_SESSION['panier_erreur'] ?? null;
 unset($_SESSION['panier_erreur']);
@@ -84,16 +114,19 @@ afficher_debut_catalogue('Panier');
             <p class="alerte" id="panier-erreur" role="alert" <?= $erreurFlash ? '' : 'hidden' ?>><?= e((string) $erreurFlash) ?></p>
 
             <?php if ($etat !== null): ?>
-                <div id="panier-contenu" <?= $etat['vide'] ? 'hidden' : '' ?>>
-                    <ul class="panier__liste" id="panier-liste">
-                        <?php foreach ($etat['lignes'] as $ligne): ?>
-                            <?php afficher_ligne_panier($ligne); ?>
-                        <?php endforeach; ?>
-                    </ul>
-                    <p class="panier__total">
-                        <span>Total</span>
-                        <strong id="panier-total"><?= e($etat['total']) ?></strong>
-                    </p>
+                <div class="panier__corps" id="panier-contenu" <?= $etat['vide'] ? 'hidden' : '' ?>>
+                    <div class="panier__recap">
+                        <ul class="panier__liste" id="panier-liste">
+                            <?php foreach ($etat['lignes'] as $ligne): ?>
+                                <?php afficher_ligne_panier($ligne); ?>
+                            <?php endforeach; ?>
+                        </ul>
+                        <p class="panier__total">
+                            <span>Total</span>
+                            <strong id="panier-total"><?= e($etat['total']) ?></strong>
+                        </p>
+                    </div>
+                    <?php afficher_formulaire_commande($valeursCommande, $erreursCommande, $erreurCommande, $etat['version']); ?>
                 </div>
                 <div class="vide" id="panier-vide" tabindex="-1" <?= $etat['vide'] ? '' : 'hidden' ?>>
                     <p class="vide__titre">Votre panier est vide.</p>
