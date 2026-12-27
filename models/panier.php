@@ -156,6 +156,7 @@ function panier_etat(): array
                 'quantite'      => $quantite,
                 'quantite_max'  => PANIER_QTE_MAX,
                 'unitaire'      => formater_centimes($unitaire),
+                'unitaire_c'    => $unitaire,
                 'sous_total'    => formater_centimes($sousTotal),
                 'sous_total_c'  => $sousTotal,
             ];

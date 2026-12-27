@@ -69,6 +69,8 @@
       versionAppliquee = etat.version;
     }
     majCompteur(etat.nb_articles);
+    // Prévient les autres scripts (ex. créneaux : la capacité requise dépend du nombre d'articles)
+    document.dispatchEvent(new CustomEvent('panier:etat', { detail: etat }));
 
     // Le formulaire de commande envoie la version du panier affiché : le serveur refuse une version périmée
     var champVersion = document.getElementById('panier-version');

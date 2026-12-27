@@ -134,13 +134,17 @@ function afficher_fin_page(): void
     <?php
 }
 
-function afficher_pied(): void
+/** $scripts : scripts propres à la page (ex. suivi.js), chemins relatifs. */
+function afficher_pied(array $scripts = []): void
 {
     ?>
 </div>
 <script src="assets/js/main.js"></script>
 <script src="assets/js/filtres.js"></script>
 <script src="assets/js/panier.js"></script>
+<?php foreach ($scripts as $script): ?>
+<script src="<?= e($script) ?>"></script>
+<?php endforeach; ?>
 </body>
 </html>
     <?php
