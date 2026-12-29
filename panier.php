@@ -1,177 +1,152 @@
 <?php
-declare(strict_types=1);
+require __DIR__ . '/includes/bootstrap.php';
 
-/**
- * Panier stocké en session : $_SESSION['panier'] = [ id_plat => quantité ].
- * La session ne contient QUE des identifiants et des quantités. Les noms, images et prix sont toujours
- * relus dans la table PLAT : un prix envoyé par le navigateur n'est jamais utilisé.
+/*
+ * Panier : page (GET) + actions (POST).
+ * Actions : ajouter (+1), quantite (nouvelle quantité), retirer (supprime la ligne), commander (formulaire : enregistre la commande).
+ * Avec JavaScript (en-tête X-Requested-With: fetch) la réponse est un JSON contenant l'état complet du panier ;
+ * sans JavaScript, on redirige vers la page (le formulaire reste fonctionnel).
  */
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') !== 'commander') {
+    $json   = ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'fetch';
+    $statut = 200;
+    $erreur = null;
+    $etat   = null;
 
-/** Quantité maximale par plat (évite les valeurs aberrantes). */
-const PANIER_QTE_MAX = 10;
+    try {
+        if (!csrf_valide()) {
+            $statut = 403;
+            $erreur = 'Votre session a expiré. Rechargez la page.';
+        } else {
+            $action = is_string($_POST['action'] ?? null) ? $_POST['action'] : '';
+            $id = filter_var($_POST['id_plat'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
-/** « 5.50 » (VARCHAR en base) → 550 centimes : les calculs se font en entiers, sans erreur d'arrondi. */
-function prix_en_centimes(string $prix): int
-{
-    return (int) round(((float) $prix) * 100);
-}
-
-function formater_centimes(int $centimes): string
-{
-    return number_format($centimes / 100, 2, ',', ' ') . ' €';
-}
-
-/**
- * Enregistre le panier et incrémente son numéro de version.
- * Le navigateur compare ces versions pour ignorer une réponse arrivée en retard (requêtes simultanées).
- */
-function panier_enregistrer(array $panier): void
-{
-    $_SESSION['panier'] = $panier;
-    $_SESSION['panier_version'] = (int) ($_SESSION['panier_version'] ?? 0) + 1;
-}
-
-/** Lit le panier en session et écarte toute entrée invalide. */
-function panier_brut(): array
-{
-    $propre = [];
-    $session = $_SESSION['panier'] ?? [];
-    if (!is_array($session)) {
-        return [];
-    }
-    foreach ($session as $id => $quantite) {
-        $id = (int) $id;
-        $quantite = (int) $quantite;
-        if ($id > 0 && $quantite >= 1) {
-            $propre[$id] = min($quantite, PANIER_QTE_MAX);
-        }
-    }
-    return $propre;
-}
-
-function panier_nb_articles(): int
-{
-    return array_sum(panier_brut());
-}
-
-/** Vrai si le plat existe et est disponible (requête préparée). */
-function plat_disponible(int $idPlat): bool
-{
-    $stmt = pdo()->prepare('SELECT 1 FROM PLAT WHERE id_plat = ? AND disponible = 1');
-    $stmt->execute([$idPlat]);
-    return $stmt->fetchColumn() !== false;
-}
-
-/** Ajoute 1 exemplaire. Retourne un message d'erreur, ou null si tout s'est bien passé. */
-function panier_ajouter(int $idPlat): ?string
-{
-    if (!plat_disponible($idPlat)) {
-        return 'Ce plat n’est plus disponible.';
-    }
-    $panier = panier_brut();
-    $actuelle = $panier[$idPlat] ?? 0;
-    if ($actuelle >= PANIER_QTE_MAX) {
-        return 'Quantité maximale atteinte (' . PANIER_QTE_MAX . ' par plat).';
-    }
-    $panier[$idPlat] = $actuelle + 1;
-    panier_enregistrer($panier);
-    return null;
-}
-
-/**
- * Fixe la quantité d'un plat déjà présent dans le panier.
- * 0 retire la ligne ; une valeur négative ou supérieure au maximum est refusée (le panier reste inchangé).
- */
-function panier_definir_quantite(int $idPlat, int $quantite): ?string
-{
-    $panier = panier_brut();
-    if (!isset($panier[$idPlat])) {
-        return 'Ce plat n’est pas dans votre panier.';
-    }
-    if ($quantite < 0 || $quantite > PANIER_QTE_MAX) {
-        return 'Quantité invalide : choisissez entre 1 et ' . PANIER_QTE_MAX . '.';
-    }
-    if ($quantite === 0) {
-        unset($panier[$idPlat]);
-    } else {
-        $panier[$idPlat] = $quantite;
-    }
-    panier_enregistrer($panier);
-    return null;
-}
-
-/** Retire une ligne (sans effet si elle est déjà absente : l'action est idempotente). */
-function panier_retirer(int $idPlat): void
-{
-    $panier = panier_brut();
-    if (isset($panier[$idPlat])) {
-        unset($panier[$idPlat]);
-        panier_enregistrer($panier);
-    }
-}
-
-/** Vide le panier (après validation de la commande). */
-function panier_vider(): void
-{
-    panier_enregistrer([]);
-}
-
-/**
- * État complet du panier : lignes, sous-totaux, total (tout est calculé ici, côté serveur).
- * Les plats supprimés ou devenus indisponibles sont retirés de la session pour garder un panier cohérent.
- */
-function panier_etat(): array
-{
-    $panier = panier_brut();
-    $lignes = [];
-    $total = 0;
-
-    if ($panier) {
-        $ids = array_keys($panier);
-        $jokers = implode(',', array_fill(0, count($ids), '?'));
-        $stmt = pdo()->prepare(
-            "SELECT id_plat, nom_plat, prix, image_url
-             FROM PLAT
-             WHERE disponible = 1 AND id_plat IN ($jokers)"
-        );
-        $stmt->execute($ids);
-        $plats = [];
-        foreach ($stmt->fetchAll() as $plat) {
-            $plats[(int) $plat['id_plat']] = $plat;
-        }
-
-        $propre = [];
-        foreach ($panier as $id => $quantite) { // on garde l'ordre d'ajout
-            if (!isset($plats[$id])) {
-                continue;
+            if ($id === false || $id === null) {
+                $statut = 422;
+                $erreur = 'Plat invalide.';
+            } elseif ($action === 'ajouter') {
+                $erreur = panier_ajouter($id);
+            } elseif ($action === 'retirer') {
+                panier_retirer($id);
+            } elseif ($action === 'quantite') {
+                $quantite = filter_var($_POST['quantite'] ?? null, FILTER_VALIDATE_INT);
+                $erreur = ($quantite === false || $quantite === null)
+                    ? 'Quantité invalide : choisissez entre 1 et ' . PANIER_QTE_MAX . '.'
+                    : panier_definir_quantite($id, $quantite);
+            } else {
+                $statut = 400;
+                $erreur = 'Action inconnue.';
             }
-            $unitaire = prix_en_centimes($plats[$id]['prix']);
-            $sousTotal = $unitaire * $quantite;
-            $total += $sousTotal;
-            $propre[$id] = $quantite;
-            $lignes[] = [
-                'id_plat'       => $id,
-                'nom'           => $plats[$id]['nom_plat'],
-                'image'         => $plats[$id]['image_url'],
-                'quantite'      => $quantite,
-                'quantite_max'  => PANIER_QTE_MAX,
-                'unitaire'      => formater_centimes($unitaire),
-                'unitaire_c'    => $unitaire,
-                'sous_total'    => formater_centimes($sousTotal),
-                'sous_total_c'  => $sousTotal,
-            ];
+            if ($erreur !== null && $statut === 200) {
+                $statut = 422;
+            }
         }
-        if ($propre !== $panier) {
-            panier_enregistrer($propre);
+        $etat = panier_etat(); // renvoyé même en cas d'erreur : le navigateur se resynchronise
+    } catch (PDOException | RuntimeException $e) {
+        if ($e instanceof PDOException) {
+            error_log('Panier : erreur SQL ' . $e->getCode());
         }
+        $statut = 500;
+        $erreur = 'Le panier est momentanément indisponible. Veuillez réessayer plus tard.';
     }
 
-    return [
-        'version'     => (int) ($_SESSION['panier_version'] ?? 0),
-        'lignes'      => $lignes,
-        'total'       => formater_centimes($total),
-        'total_c'     => $total,
-        'nb_articles' => array_sum(array_column($lignes, 'quantite')),
-        'vide'        => $lignes === [],
-    ];
+    if ($json) {
+        http_response_code($statut);
+        header('Content-Type: application/json; charset=UTF-8');
+        header('Cache-Control: no-store');
+        echo json_encode(['ok' => $erreur === null, 'erreur' => $erreur, 'panier' => $etat], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    $_SESSION['panier_erreur'] = $erreur;
+    rediriger('panier.php');
 }
+
+// Validation de la commande (formulaire classique : en cas d'erreur la page est réaffichée avec les saisies)
+$valeursCommande = ['prenom' => '', 'nom' => '', 'contact' => '', 'creneau' => ''];
+$erreursCommande = [];
+$erreurCommande  = null;
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'commander') {
+    try {
+        $etatCommande = panier_etat();
+        [$valeursCommande, $erreursCommande] = valider_commande($_POST);
+        $versionVue = filter_var($_POST['panier_version'] ?? null, FILTER_VALIDATE_INT);
+
+        if (!csrf_valide()) {
+            $erreurCommande = 'Votre session a expiré. Rechargez la page.';
+        } elseif ($etatCommande['vide']) {
+            $erreurCommande = 'Votre panier est vide. Ajoutez au moins un plat avant de valider.';
+        } elseif ($versionVue !== $etatCommande['version']) {
+            // Le panier a changé (autre onglet, plat devenu indisponible…) : on ne valide pas à l'aveugle
+            $erreurCommande = 'Votre panier a été modifié depuis l’affichage de cette page. Vérifiez-le, puis validez de nouveau.';
+        } elseif (!$erreursCommande) {
+            // Enregistrement en base (créneau vérifié, PIN unique, transaction) : voir models/commande.php
+            $resultat = commande_enregistrer($valeursCommande, $etatCommande);
+            if ($resultat['ok']) {
+                commande_memoriser_session($resultat['id']);
+                panier_vider();
+                rediriger('commande_confirmee.php#contenu'); // « #contenu » remplace le #commande du formulaire dans l'adresse
+            }
+            if ($resultat['champ'] === 'creneau') {
+                $erreursCommande['creneau'] = $resultat['erreur'];
+            } else {
+                $erreurCommande = $resultat['erreur'];
+            }
+        }
+    } catch (PDOException | RuntimeException $e) {
+        if ($e instanceof PDOException) {
+            error_log('Commande : erreur SQL ' . $e->getCode());
+        }
+        $erreurCommande = 'La commande est momentanément indisponible. Veuillez réessayer plus tard.';
+    }
+}
+
+// Message d'erreur laissé par une action sans JavaScript (affiché une seule fois)
+$erreurFlash = $_SESSION['panier_erreur'] ?? null;
+unset($_SESSION['panier_erreur']);
+
+try {
+    $etat = panier_etat();
+    $creneaux = creneaux_disponibles($etat['nb_articles']);
+} catch (PDOException | RuntimeException $e) {
+    $creneaux = [];
+    if ($e instanceof PDOException) {
+        error_log('Panier : erreur SQL ' . $e->getCode());
+    }
+    $etat = null;
+    $erreurFlash = 'Le panier est momentanément indisponible. Veuillez réessayer plus tard.';
+}
+
+afficher_entete('Panier', 'commandes');
+afficher_debut_catalogue('Panier');
+?>
+        <section class="panier" aria-label="Contenu du panier">
+            <p class="sr-seul" id="panier-statut" role="status" aria-live="polite"></p>
+            <p class="alerte" id="panier-erreur" role="alert" <?= $erreurFlash ? '' : 'hidden' ?>><?= e((string) $erreurFlash) ?></p>
+
+            <?php if ($etat !== null): ?>
+                <div class="panier__corps" id="panier-contenu" <?= $etat['vide'] ? 'hidden' : '' ?>>
+                    <div class="panier__recap">
+                        <ul class="panier__liste" id="panier-liste">
+                            <?php foreach ($etat['lignes'] as $ligne): ?>
+                                <?php afficher_ligne_panier($ligne); ?>
+                            <?php endforeach; ?>
+                        </ul>
+                        <p class="panier__total">
+                            <span>Total</span>
+                            <strong id="panier-total"><?= e($etat['total']) ?></strong>
+                        </p>
+                    </div>
+                    <?php afficher_formulaire_commande($valeursCommande, $erreursCommande, $erreurCommande, $etat['version'], $creneaux); ?>
+                </div>
+                <div class="vide" id="panier-vide" tabindex="-1" <?= $etat['vide'] ? '' : 'hidden' ?>>
+                    <p class="vide__titre">Votre panier est vide.</p>
+                    <p class="carte__texte">Ajoutez des plats depuis le catalogue pour les retrouver ici.</p>
+                    <a class="bouton bouton--primaire" href="index.php">Voir les plats</a>
+                </div>
+            <?php endif; ?>
+        </section>
+<?php
+afficher_fin_catalogue();
+afficher_pied(['assets/js/creneaux.js']);
