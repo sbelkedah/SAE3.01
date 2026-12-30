@@ -31,10 +31,84 @@ function occupation_creneaux(string $jour): array
     return $occupation;
 }
 
+/* ---------- Bornes de retrait ---------- */
+
+/** Identifiants des bornes en service (toute borne qui n'est pas « hors service »). */
+function bornes_en_service(): array
+{
+    $stmt = pdo()->prepare('SELECT id_borne FROM BORNE WHERE statut_borne <> ? ORDER BY id_borne');
+    $stmt->execute([BORNE_STATUT_HORS_SERVICE]);
+    return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+}
+
+/** Réservations du jour par borne : [ id_borne => ['total' => n, 'creneaux' => ['HH:MM' => n]] ] (commandes non annulées). */
+function occupation_bornes(string $jour): array
+{
+    $stmt = pdo()->prepare(
+        "SELECT id_borne, TIME_FORMAT(creneau_retrait, '%H:%i') AS creneau, COUNT(*) AS nb
+         FROM COMMANDE WHERE date_commande = ? AND statut <> 'Annulée'
+         GROUP BY id_borne, creneau"
+    );
+    $stmt->execute([$jour]);
+    $occupation = [];
+    foreach ($stmt->fetchAll() as $l) {
+        $id = (int) $l['id_borne'];
+        $occupation[$id]['creneaux'][$l['creneau']] = (int) $l['nb'];
+        $occupation[$id]['total'] = ($occupation[$id]['total'] ?? 0) + (int) $l['nb'];
+    }
+    return $occupation;
+}
+
+/**
+ * Borne libre sur ce créneau : parmi les bornes en service non réservées sur le créneau, celle qui a le moins de
+ * réservations aujourd'hui (répartition de la charge), à égalité la plus petite. null si aucune.
+ * À appeler pendant que le verrou de commande est tenu : voir commande_enregistrer().
+ */
+function borne_attribuer(string $creneau): ?int
+{
+    $occupation = occupation_bornes(date('Y-m-d'));
+    $retenue = null;
+    $charge = PHP_INT_MAX;
+    foreach (bornes_en_service() as $id) {
+        if (($occupation[$id]['creneaux'][$creneau] ?? 0) >= BORNE_RESERVATIONS_PAR_CRENEAU) {
+            continue;
+        }
+        $total = $occupation[$id]['total'] ?? 0;
+        if ($total < $charge) {
+            $charge = $total;
+            $retenue = $id;
+        }
+    }
+    return $retenue;
+}
+
+/**
+ * Met à jour BORNE.statut_borne : « réservée » si la borne a au moins une commande active aujourd'hui,
+ * « active » sinon. Les bornes « hors service » ne sont jamais modifiées.
+ * À rappeler à chaque changement de statut d'une commande (retrait, annulation) par les futurs modules.
+ */
+function bornes_rafraichir_statuts(): void
+{
+    $marqueurs = implode(',', array_fill(0, count(STATUTS_ACTIFS), '?'));
+    $stmt = pdo()->prepare(
+        "UPDATE BORNE b
+         SET b.statut_borne = IF(EXISTS (
+                 SELECT 1 FROM COMMANDE c
+                 WHERE c.id_borne = b.id_borne AND c.date_commande = ? AND c.statut IN ($marqueurs)
+             ), ?, ?)
+         WHERE b.statut_borne <> ?"
+    );
+    $stmt->execute(array_merge(
+        [date('Y-m-d')], STATUTS_ACTIFS, [BORNE_STATUT_RESERVEE, BORNE_STATUT_LIBRE, BORNE_STATUT_HORS_SERVICE]
+    ));
+}
+
+/* ---------- Créneaux de retrait ---------- */
+
 /**
  * Créneaux proposés aujourd'hui, avec leur disponibilité pour un panier de $nbArticles articles.
- * Un créneau est complet si le nombre de commandes OU le nombre d'articles dépasserait la capacité.
- * Les créneaux déjà passés ou trop proches (délai de préparation) ne sont pas proposés.
+ * Un créneau est complet si aucune borne n'est libre dessus ('borne' / 'aucune_borne') ou si la capacité de
+ * préparation en articles serait dépassée ('preparation'). Les créneaux passés ou trop proches ne sont pas proposés.
  */
 function creneaux_disponibles(int $nbArticles): array
 {
@@ -43,6 +117,8 @@ function creneaux_disponibles(int $nbArticles): array
     $plusTot    = $maintenant->modify('+' . CRENEAU_DELAI_MINUTES . ' minutes');
     $fin        = new DateTimeImmutable($jour . ' ' . CRENEAU_FIN);
     $occupation = occupation_creneaux($jour);
+    $bornes     = bornes_en_service();
+    $parBorne   = occupation_bornes($jour);
 
     $liste = [];
     for ($t = new DateTimeImmutable($jour . ' ' . CRENEAU_DEBUT); $t <= $fin; $t = $t->modify('+' . CRENEAU_PAS_MINUTES . ' minutes')) {
@@ -50,12 +126,59 @@ function creneaux_disponibles(int $nbArticles): array
             continue;
         }
         $cle = $t->format('H:i');
-        $occ = $occupation[$cle] ?? ['commandes' => 0, 'articles' => 0];
-        $complet = $occ['commandes'] >= CRENEAU_CAPACITE_COMMANDES
-            || $occ['articles'] + $nbArticles > CRENEAU_CAPACITE_ARTICLES;
-        $liste[] = ['valeur' => $cle, 'libelle' => $cle, 'libre' => !$complet];
+
+        $bornesLibres = 0;
+        foreach ($bornes as $id) {
+            if (($parBorne[$id]['creneaux'][$cle] ?? 0) < BORNE_RESERVATIONS_PAR_CRENEAU) {
+                $bornesLibres++;
+            }
+        }
+        $raison = null;
+        if (!$bornes) {
+            $raison = 'aucune_borne';
+        } elseif ($bornesLibres === 0) {
+            $raison = 'borne';
+        } elseif (($occupation[$cle]['articles'] ?? 0) + $nbArticles > CRENEAU_CAPACITE_ARTICLES) {
+            $raison = 'preparation';
+        }
+        $liste[] = ['valeur' => $cle, 'libelle' => $cle, 'libre' => $raison === null, 'raison' => $raison];
     }
     return $liste;
+}
+
+/** Créneau libre le plus proche après $choisi (sinon le premier libre) : proposé quand le créneau voulu n'est plus possible. */
+function suggestion_creneau(array $creneaux, ?string $choisi): ?string
+{
+    $premier = null;
+    foreach ($creneaux as $c) {
+        if (!$c['libre']) {
+            continue;
+        }
+        $premier ??= $c['valeur'];
+        if ($choisi !== null && $c['valeur'] > $choisi) {
+            return $c['valeur'];
+        }
+    }
+    return $premier;
+}
+
+/** Message d'aide sous le menu des créneaux (même texte côté serveur et dans l'API JSON). */
+function creneaux_message(array $creneaux): string
+{
+    if (!$creneaux) {
+        return 'Aucun créneau de retrait n’est disponible pour le moment.';
+    }
+    if (array_filter($creneaux, static fn(array $c): bool => $c['libre'])) {
+        return 'Créneaux de ' . CRENEAU_PAS_MINUTES . ' minutes. Un créneau complet ne peut pas être choisi.';
+    }
+    $raisons = array_column($creneaux, 'raison');
+    if (in_array('aucune_borne', $raisons, true)) {
+        return 'Aucune borne de retrait n’est en service pour le moment.';
+    }
+    if (in_array('preparation', $raisons, true)) {
+        return 'Tous les créneaux sont complets pour ce panier.';
+    }
+    return 'Toutes les bornes sont réservées sur les créneaux restants.';
 }
 
 /* ---------- Session invité ---------- */
@@ -163,25 +286,28 @@ function commande_enregistrer(array $valeurs, array $etat): array
     }
 
     try {
-        // 1. Le créneau doit exister et être libre pour ce panier (vérification faite sous verrou)
+        // 1. Créneau existant, borne libre dessus et capacité de préparation : tout est vérifié sous verrou
+        $liste = creneaux_disponibles((int) $etat['nb_articles']);
         $creneau = null;
-        foreach (creneaux_disponibles((int) $etat['nb_articles']) as $c) {
+        foreach ($liste as $c) {
             if ($c['valeur'] === $valeurs['creneau']) {
                 $creneau = $c;
             }
         }
-        if ($creneau === null) {
-            return ['ok' => false, 'champ' => 'creneau', 'erreur' => 'Ce créneau n’est plus proposé. Choisissez-en un autre.'];
-        }
-        if (!$creneau['libre']) {
-            return ['ok' => false, 'champ' => 'creneau', 'erreur' => 'Ce créneau vient de se remplir. Choisissez-en un autre.'];
+        if ($creneau === null || !$creneau['libre']) {
+            $message = $creneau === null ? 'Ce créneau n’est plus proposé.'
+                : ($creneau['raison'] === 'preparation' ? 'Ce créneau vient de se remplir.' : 'Aucune borne n’est disponible sur ce créneau.');
+            $suggestion = suggestion_creneau($liste, $valeurs['creneau']);
+            $message .= $suggestion !== null
+                ? ' Créneau disponible le plus proche : ' . $suggestion . '.'
+                : ' Aucun autre créneau n’est disponible aujourd’hui.';
+            return ['ok' => false, 'champ' => 'creneau', 'erreur' => $message, 'suggestion' => $suggestion];
         }
 
-        // 2. Borne de retrait (la table BORNE doit contenir au moins une ligne)
-        $idBorne = $pdo->query('SELECT id_borne FROM BORNE ORDER BY id_borne LIMIT 1')->fetchColumn();
-        if ($idBorne === false) {
-            error_log('Commande : la table BORNE est vide.');
-            return ['ok' => false, 'champ' => null, 'erreur' => 'Aucune borne de retrait n’est configurée. Veuillez réessayer plus tard.'];
+        // 2. Attribution de la borne (la réservation est enregistrée dans la commande, plus bas)
+        $idBorne = borne_attribuer($valeurs['creneau']);
+        if ($idBorne === null) {
+            return ['ok' => false, 'champ' => 'creneau', 'erreur' => 'Aucune borne n’est disponible sur ce créneau.', 'suggestion' => suggestion_creneau($liste, $valeurs['creneau'])];
         }
 
         // 3. PIN unique
@@ -201,7 +327,7 @@ function commande_enregistrer(array $valeurs, array $etat): array
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
             );
             $stmt->execute([
-                $idUtilisateur, (int) $idBorne, date('Y-m-d'), $valeurs['creneau'] . ':00', STATUT_EN_ATTENTE,
+                $idUtilisateur, $idBorne, date('Y-m-d'), $valeurs['creneau'] . ':00', STATUT_EN_ATTENTE,
                 $total, PAIEMENT_MODE_DEFAUT, PAIEMENT_STATUT_DEFAUT, $pin,
             ]);
             $idCommande = (int) $pdo->lastInsertId();
@@ -210,6 +336,7 @@ function commande_enregistrer(array $valeurs, array $etat): array
             foreach ($etat['lignes'] as $l) {
                 $ligne->execute([$idCommande, $l['id_plat'], $l['quantite'], number_format($l['unitaire_c'] / 100, 2, '.', '')]);
             }
+            bornes_rafraichir_statuts(); // la borne attribuée passe à « réservée »
             $pdo->commit();
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) {
@@ -244,9 +371,13 @@ function commande_pour_session(int $idCommande): ?array
         return null;
     }
     $stmt = pdo()->prepare(
-        "SELECT id_commande, id_utilisateur, date_commande, TIME_FORMAT(creneau_retrait, '%H:%i') AS creneau,
-                statut, montant_total, code_pin
-         FROM COMMANDE WHERE id_commande = ?"
+        "SELECT c.id_commande, c.id_utilisateur, c.id_borne, c.date_commande, TIME_FORMAT(c.creneau_retrait, '%H:%i') AS creneau,
+                c.statut, c.montant_total, c.mode_paiement, c.statut_paiement, c.code_pin,
+                b.emplacement AS borne, u.nom AS client_nom, u.prenom AS client_prenom
+         FROM COMMANDE c
+         LEFT JOIN BORNE b ON b.id_borne = c.id_borne
+         LEFT JOIN UTILISATEUR u ON u.id_utilisateur = c.id_utilisateur
+         WHERE c.id_commande = ?"
     );
     $stmt->execute([$idCommande]);
     $commande = $stmt->fetch();

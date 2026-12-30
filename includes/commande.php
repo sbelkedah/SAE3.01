@@ -69,7 +69,6 @@ function valider_commande(array $post): array
 /** Menu déroulant « Heure de retrait » : les créneaux complets sont affichés mais non sélectionnables. */
 function afficher_champ_creneau(array $creneaux, string $valeur, ?string $erreur): void
 {
-    $libres = count(array_filter($creneaux, static fn(array $c): bool => $c['libre']));
     ?>
     <div class="champ" id="champ-creneau">
         <label class="champ__label" for="creneau">Heure de retrait</label>
@@ -86,15 +85,7 @@ function afficher_champ_creneau(array $creneaux, string $valeur, ?string $erreur
                 <?php endforeach; ?>
             </select>
         </div>
-        <p class="champ__aide" id="creneau-info" role="status" aria-live="polite">
-            <?php if (!$creneaux): ?>
-                Aucun créneau de retrait n’est disponible pour le moment.
-            <?php elseif ($libres === 0): ?>
-                Tous les créneaux sont complets pour ce panier.
-            <?php else: ?>
-                Créneaux de <?= (int) CRENEAU_PAS_MINUTES ?> minutes. Un créneau complet ne peut pas être choisi.
-            <?php endif; ?>
-        </p>
+        <p class="champ__aide" id="creneau-info" role="status" aria-live="polite"><?= e(creneaux_message($creneaux)) ?></p>
         <?php if ($erreur): ?>
             <p class="champ__erreur" id="creneau-erreur"><?= e($erreur) ?></p>
         <?php endif; ?>

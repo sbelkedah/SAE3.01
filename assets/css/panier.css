@@ -192,3 +192,29 @@
 @media (prefers-reduced-motion: reduce) {
   .timeline__etape--actif .timeline__pastille { animation: none; }
 }
+
+/* ---------- Reçu de commande ---------- */
+.recu { max-width: 640px; margin: 0 auto; gap: var(--e5); }
+.recu__entete { text-align: center; }
+.recu__marque { margin: 0 0 var(--e2); font: 400 var(--t-lg)/1.2 var(--police-titre); }
+.recu__infos { display: flex; flex-direction: column; gap: var(--e2); margin: 0; padding: var(--e4); background: var(--c-beurre-clair); border: var(--trait); border-radius: var(--r-md); }
+.recu__infos div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--e1) var(--e4); }
+.recu__infos dt { color: var(--c-gris); font-size: var(--t-sm); font-weight: 600; }
+.recu__infos dd { margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.recu__tableau { width: 100%; overflow-x: auto; }
+.recu__table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.recu__table th, .recu__table td { padding: var(--e2); border-bottom: 2px dashed var(--c-bord-champ); text-align: right; white-space: nowrap; }
+.recu__table th:first-child, .recu__table thead th:first-child { text-align: left; white-space: normal; }
+.recu__table thead th { color: var(--c-gris); font-weight: 700; }
+.recu__table tbody th { font-weight: 600; }
+.recu__note { margin: 0; text-align: center; }
+.recu__actions { display: flex; flex-direction: column; gap: var(--e3); }
+
+/* Impression / PDF : uniquement le reçu, sans navigation ni boutons */
+@media print {
+  .entete, .nav, .evitement, .catalogue__titre, .recu__actions { display: none !important; }
+  body { background: #fff; }
+  .app, .catalogue { display: block; padding: 0; min-height: 0; }
+  .recu { max-width: none; border: 1px solid #000; box-shadow: none; }
+  .recu__infos, .recap__total { background: #fff; }
+}

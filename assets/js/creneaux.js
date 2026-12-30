@@ -5,13 +5,11 @@
   var info = document.getElementById('creneau-info');
   if (!select || !info || !window.fetch) { return; }
 
-  var PAS = 'Créneaux de 15 minutes. Un créneau complet ne peut pas être choisi.';
   var minuteur = null;
   var derniereSignature = '';
 
-  function rendre(creneaux) {
+  function rendre(creneaux, message) {
     var choisi = select.value;
-    var libres = 0;
     var choixToujoursLibre = false;
     var options = document.createDocumentFragment();
 
@@ -24,7 +22,7 @@
       var o = document.createElement('option');
       o.value = c.valeur;
       o.textContent = c.libelle + (c.libre ? '' : ' — complet');
-      if (!c.libre) { o.disabled = true; } else { libres++; }
+      if (!c.libre) { o.disabled = true; }
       if (c.valeur === choisi && c.libre) { o.selected = true; choixToujoursLibre = true; }
       options.appendChild(o);
     });
@@ -32,15 +30,10 @@
     select.innerHTML = '';
     select.appendChild(options);
 
-    if (choisi && !choixToujoursLibre) {
-      info.textContent = 'Le créneau ' + choisi + ' n’est plus disponible : choisissez-en un autre.';
-    } else if (!creneaux.length) {
-      info.textContent = 'Aucun créneau de retrait n’est disponible pour le moment.';
-    } else if (libres === 0) {
-      info.textContent = 'Tous les créneaux sont complets pour ce panier.';
-    } else {
-      info.textContent = PAS;
-    }
+    // Le texte d'aide vient du serveur (même règle que l'affichage initial)
+    info.textContent = (choisi && !choixToujoursLibre)
+      ? 'Le créneau ' + choisi + ' n’est plus disponible : choisissez-en un autre.'
+      : message;
   }
 
   function charger() {
@@ -48,11 +41,11 @@
     fetch('creneaux.php', { headers: { 'Accept': 'application/json' }, cache: 'no-store', credentials: 'same-origin' })
       .then(function (r) { if (!r.ok) { throw new Error('http'); } return r.json(); })
       .then(function (d) {
-        var signature = JSON.stringify(d.creneaux);
+        var signature = JSON.stringify([d.creneaux, d.message]);
         // On ne touche pas au menu pendant que la personne le manipule, ni si rien n'a changé
         if (signature === derniereSignature || document.activeElement === select) { return; }
         derniereSignature = signature;
-        rendre(d.creneaux);
+        rendre(d.creneaux, d.message);
       })
       .catch(function () { /* hors ligne : on garde l'affichage actuel, le serveur revérifiera à la validation */ });
   }

@@ -10,8 +10,9 @@ header('Cache-Control: no-store');
 
 try {
     $etat = panier_etat();
+    $creneaux = creneaux_disponibles($etat['nb_articles']);
     echo json_encode(
-        ['ok' => true, 'nb_articles' => $etat['nb_articles'], 'creneaux' => creneaux_disponibles($etat['nb_articles'])],
+        ['ok' => true, 'nb_articles' => $etat['nb_articles'], 'creneaux' => $creneaux, 'message' => creneaux_message($creneaux)],
         JSON_UNESCAPED_UNICODE
     );
 } catch (PDOException | RuntimeException $e) {

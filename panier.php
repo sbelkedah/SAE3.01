@@ -90,6 +90,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'comma
             }
             if ($resultat['champ'] === 'creneau') {
                 $erreursCommande['creneau'] = $resultat['erreur'];
+                if (!empty($resultat['suggestion'])) {
+                    $valeursCommande['creneau'] = $resultat['suggestion']; // le menu est réaffiché avec le créneau proposé
+                }
             } else {
                 $erreurCommande = $resultat['erreur'];
             }

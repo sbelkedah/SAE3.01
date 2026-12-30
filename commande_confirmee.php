@@ -39,6 +39,7 @@ afficher_debut_catalogue('Confirmation');
             <p class="recap__total"><span>Total</span><strong><?= e(formater_centimes(prix_en_centimes((string) $commande['montant_total']))) ?></strong></p>
 
             <a class="bouton bouton--bloc bouton--primaire" href="suivi.php?id=<?= (int) $commande['id_commande'] ?>">Suivre ma commande</a>
+            <a class="bouton bouton--bloc" href="recu.php?id=<?= (int) $commande['id_commande'] ?>">Voir mon reçu</a>
             <a class="bouton bouton--bloc" href="index.php">Retour à l’accueil</a>
         </section>
 <?php

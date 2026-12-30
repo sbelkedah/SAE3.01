@@ -70,6 +70,7 @@ if ($commande === null):
             <p class="suivi__maj" id="suivi-maj">Mise à jour automatique : le statut se rafraîchit tout seul.</p>
 
             <?php afficher_pin((string) $commande['code_pin']); ?>
+            <a class="bouton bouton--bloc" href="recu.php?id=<?= (int) $commande['id_commande'] ?>">Voir mon reçu</a>
         </section>
 <?php endif;
 afficher_fin_catalogue();
